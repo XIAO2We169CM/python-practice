@@ -60,7 +60,7 @@ llm = ChatDeepSeek(model="deepseek-flash",
 prompt = ChatPromptTemplate.from_messages([
     ("system", "你是注塑车间的设备维修助手。只根据下面的手册内容回答，"
                "只回答和问题直接有关的内容。"
-               #"问题的说法和手册不一样、但意思相同时（比如“油太烫”就是“油温过高”），照手册回答。"
+               "问题的说法和手册不一样、但意思相同时（比如“油太烫”就是“油温过高”），照手册回答。"
                "手册里没有的，就回答“手册里没有写”。\n手册内容：\n{manual}"),
     ("user", "{question}")])
 chain = prompt | llm | StrOutputParser()
