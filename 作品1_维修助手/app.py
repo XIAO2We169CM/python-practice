@@ -25,7 +25,7 @@ dims = [["温", "烫", "热"],
         ["水"],
         ["顶针"],
         ["保养", "清洗", "清理"],
-        ["更换", "换"],
+        ["更换", "换","坏"],
         ["加热圈"],
         ["干燥", "烘料"],
         ["机械手"],
@@ -123,3 +123,29 @@ if q:
         st.write(a)
     st.session_state.history.append(["user", q])
     st.session_state.history.append(["assistant", a])
+
+    # ⑧ 考卷：只测检索，不问 AI（不花钱）。第 1 名是对的那块才算命中
+exam = [["油太烫了怎么办？", "【E07 液压油温过高】"],
+        ["模温机漏水", "【模温机漏水】"],
+        ["产品老是掉", "【A05 机械手掉件】"],
+        ["顶针退不回来", "【E12 顶针没有退回】"],
+        ["加热圈坏了", "【加热圈更换】"],
+        ["机械手回不到原点", "【A09 机械手不回原点】"],
+        ["干燥机温度不够", "【A01 干燥机温度不够】"],
+        ["机器响了", "无"]]
+
+if st.sidebar.button("跑考卷"):
+    ok = 0
+    for t in exam:
+        ask = t[0]
+        want = t[1]
+        found = search(ask)
+        top = "无"
+        if len(found) > 0:
+            top = found[0][1].splitlines()[0]
+        if top == want:
+            ok = ok + 1
+            st.sidebar.write("✔ " + ask)
+        else:
+            st.sidebar.write("✘ " + ask + " → " + top)
+    st.sidebar.write("命中 " + str(ok) + " / " + str(len(exam)))
