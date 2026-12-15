@@ -4,3 +4,4 @@ deepseek*.txt
 *.key
 .env
 向量库/
+*.db
