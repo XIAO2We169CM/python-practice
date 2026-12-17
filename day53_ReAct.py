@@ -80,6 +80,6 @@ def run(question, limit=4):
     print("达到轮数上限，尚未取得最终回答")
 
 question = "先查12-13良率最低的线，再查同一条线12-12的良率，列出两天的数字。"
-run(question, limit=1)
-#run(question)
+#run(question, limit=1)
+run(question)
 conn.close()
