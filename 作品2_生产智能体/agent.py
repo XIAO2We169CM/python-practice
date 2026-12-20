@@ -12,7 +12,7 @@ headers = {"Authorization": "Bearer " + key}
 # 数据库在上一级 python练习 文件夹里，无论从哪个文件夹运行都能找到
 here = os.path.dirname(os.path.abspath(__file__))
 db = os.path.join(os.path.dirname(here), "生产.db")
-conn = sqlite3.connect("file:" + db + "?mode=ro", uri=True)
+conn = sqlite3.connect("file:" + db + "?mode=ro", uri=True, check_same_thread=False)
 cur = conn.cursor()
 
 # ① 三个工具：查良率、查最低线、查当天总产量
@@ -87,6 +87,7 @@ def agent(s):
 # ④ 工具节点：逐个执行模型这一轮提出的调用，把结果接回 messages
 def run_tools(s):
     results = []
+    print("本轮工具数", len(s["messages"][-1]["tool_calls"]))
     for call in s["messages"][-1]["tool_calls"]:
         f = call["function"]
         args = json.loads(f["arguments"])
@@ -102,7 +103,8 @@ def run_tools(s):
         print("观察", result)
         results.append({"role": "tool", "tool_call_id": call["id"], "content": result})
     return {"messages": s["messages"] + results}
-print("本轮工具数", len(s["messages"][-1]["tool_calls"]))
+
+    
 
 # ⑤ 路线：轮数到上限就停；有工具请求就去工具节点；否则结束
 def route(s):
@@ -121,7 +123,8 @@ flow.add_conditional_edges("agent", route, {"tools": "tools", END: END})
 flow.add_edge("tools", "agent")
 app = flow.compile()
 
-question = "12-13 哪条线良率最低？那天总产量是多少？"
-result = app.invoke({"messages": [{"role": "system", "content": "生产数字必须查工具。每轮只请求一个工具，得到结果后再决定下一步。缺数据就说明，禁止猜测。"},
+if __name__ == "__main__":
+    question = "12-13 哪条线良率最低？那天总产量是多少？"
+    result = app.invoke({"messages": [{"role": "system", "content": "生产数字必须查工具。每轮只请求一个工具，得到结果后再决定下一步。缺数据就说明，禁止猜测。"},
                                   {"role": "user", "content": question}], "steps": 0})
-conn.close()
+    conn.close()
