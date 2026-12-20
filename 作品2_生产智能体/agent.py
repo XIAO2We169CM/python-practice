@@ -15,7 +15,7 @@ db = os.path.join(os.path.dirname(here), "生产.db")
 conn = sqlite3.connect("file:" + db + "?mode=ro", uri=True, check_same_thread=False)
 cur = conn.cursor()
 
-# ① 三个工具：查良率、查最低线、查当天总产量
+# ① 四个工具：查良率、查最低线、查当天总产量、查良率趋势
 def get_yield(line, day):
     cur.execute("SELECT total, good FROM prod WHERE line = ? AND day = ?", [line, day])
     r = cur.fetchone()
@@ -43,6 +43,15 @@ def get_output(day):
         return day + " 没有数据"
     return day + " 总产量 " + str(r[0]) + " 良品 " + str(r[1])
 
+def get_trend(line):
+    parts = []
+    cur.execute("SELECT day, total, good FROM prod WHERE line = ? ORDER BY day", [line])
+    for r in cur.fetchall():
+        parts.append(r[0] + " 良率 " + str(round(r[2] / r[1] * 100, 1)) + "%")
+    if parts == []:
+        return "没有 " + line + " 的数据"
+    return line + " 趋势：" + "，".join(parts)
+
 tools = [
     {"type": "function",
      "function": {"name": "get_yield",
@@ -62,7 +71,13 @@ tools = [
                   "description": "查某天所有产线的总产量和良品数",
                   "parameters": {"type": "object",
                                  "properties": {"day": {"type": "string", "description": "日期，格式 MM-DD，比如 12-13"}},
-                                 "required": ["day"]}}}]
+                                 "required": ["day"]}}},
+    {"type": "function",
+     "function": {"name": "get_trend",
+                  "description": "查某条产线所有日期的良率趋势，按日期从早到晚排列",
+                  "parameters": {"type": "object",
+                                 "properties": {"line": {"type": "string", "description": "产线名，比如 A线"}},
+                                 "required": ["line"]}}}]
 
 def ask(messages):
     body = {"model": "deepseek-flash", "messages": messages, "tools": tools,
@@ -97,6 +112,8 @@ def run_tools(s):
             result = get_yield(args["line"], args["day"])
         elif f["name"] == "get_output":
             result = get_output(args["day"])
+        elif f["name"] == "get_trend":
+            result = get_trend(args["line"])
         else:
             result = "未知工具"
         print("行动", f["name"], args)
@@ -104,7 +121,6 @@ def run_tools(s):
         results.append({"role": "tool", "tool_call_id": call["id"], "content": result})
     return {"messages": s["messages"] + results}
 
-    
 
 # ⑤ 路线：轮数到上限就停；有工具请求就去工具节点；否则结束
 def route(s):
@@ -124,6 +140,9 @@ flow.add_edge("tools", "agent")
 app = flow.compile()
 
 if __name__ == "__main__":
+    print(get_trend("A线"))
+    print(get_trend("C线"))
+    print(get_trend("D线"))
     question = "12-13 哪条线良率最低？那天总产量是多少？"
     result = app.invoke({"messages": [{"role": "system", "content": "生产数字必须查工具。每轮只请求一个工具，得到结果后再决定下一步。缺数据就说明，禁止猜测。"},
                                   {"role": "user", "content": question}], "steps": 0})
