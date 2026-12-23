@@ -9,16 +9,31 @@ key = open(r"E:\我的密钥\deepseek.txt", encoding="utf-8").read().strip()
 # ① 加载 + 切分：手册放在“手册”文件夹里，一本一本读
 names = ["设备维修手册2", "设备维修手册3", "设备维修手册4"]
 
+def clean(block):
+    out = []
+    for ln in block.replace("\u3000", " ").split("\n"):
+        ln = ln.strip()
+        if ln != "":
+            out.append(ln)
+    return out
 
+# ② 文字 → 向量：两本手册的关键词合在一起，25 组
+# ② 切分：保养块按周期拆成一行一块，标题单独一行并带上周期
 def load_chunks(path):
     text = open(path, encoding="utf-8").read()
     chunks = []
-    for c in text.split("\n\n"):
-        if c.strip() != "":
-            chunks.append(c.strip())
+    for block in text.split("\n\n"):
+        lines = clean(block)
+        if lines == []:
+            continue
+        title = lines[0]
+        if "保养" in title and len(lines) > 2:
+            for ln in lines[1:]:
+                chunks.append("【" + title.strip("【】") + "·" + ln[:2] + "】\n" + ln)
+        else:
+            chunks.append("\n".join(lines))
     return chunks
 
-# ② 文字 → 向量：两本手册的关键词合在一起，14 组
 dims = [["温", "烫", "热"],
         ["液压", "油"],
         ["冷却"],
@@ -35,7 +50,15 @@ dims = [["温", "烫", "热"],
         ["密封圈", "漏"],       
         ["气压", "压力"],
         ["缺水", "补水"],
-        ["制冷", "不冷"]]
+        ["制冷", "不冷"],
+        ["每班"],
+        ["每周"],
+        ["每月"],
+        ["空压机"],
+        ["料筒"],
+        ["冷水机"],
+        ["模温机"],
+        ["油位"]]
 
 def to_vec(t):
     v = []
