@@ -28,7 +28,7 @@ def load_chunks(path):
             chunks.append("\n".join(lines))
     return chunks
 
-# ③ 维度：17 组 + 3 组周期 + 4 组设备 + 1 组油位
+# ③ 维度：17 组 + 3 组周期 + 4 组设备 + 1 组油位 + 1 组气管
 dims = [["温", "烫", "热"],
         ["液压", "油"],
         ["冷却"],
@@ -53,7 +53,8 @@ dims = [["温", "烫", "热"],
         ["料筒"],
         ["冷水机"],
         ["模温机"],
-        ["油位"]]
+        ["油位"],
+        ["气", "管"]]
 
 def to_vec(t):
     v = []
@@ -66,7 +67,7 @@ def to_vec(t):
     return v
 
 client = chromadb.Client()
-col = client.get_or_create_collection(name="manual", metadata={"hnsw:space": "ip"})
+col = client.get_or_create_collection(name="manual26", metadata={"hnsw:space": "ip"})
 ids, docs, vecs, metas = [], [], [], []
 for name in names:
     for c in load_chunks(os.path.join(SRC, name + ".txt")):
@@ -121,7 +122,7 @@ def evaluate(k=2):
                 hit = hit + 1
             else:
                 miss.append(ask)
-            tot = tot + 1
+            # 拒答题没有应召回的资料，分母不变
             continue
         if heads != [] and heads[0] in want:
             hit = hit + 1
@@ -131,6 +132,7 @@ def evaluate(k=2):
             if h in want:
                 got = got + 1
         tot = tot + len(want)
+    assert tot == sum(len(w) for ask, w in exam)
     return hit, got, tot, miss
 
 print("块数", len(ids))
@@ -139,3 +141,39 @@ for k in (1, 2, 3):
     hit, got, tot, miss = evaluate(k)
     print("k=" + str(k), "命中", str(hit) + "/" + str(len(exam)), "召回", str(got) + "/" + str(tot),
           "错题：", " ".join(miss))
+
+# ⑤ 补充问法：暂定标签，用于诊断，不作为生产准确率
+outside = [
+    ["油温太高了怎么弄", ["【E07 液压油温过高】"]],
+    ["机器手夹不住产品", ["【A05 机械手掉件】"]],
+    ["吸盘漏气", ["【每周保养·检查】"]],
+    ["气管漏气怎么办", ["【每周保养·检查】"]],
+    ["空压机打不上气", ["【K01 空压机压力不够】"]],
+    ["冷水机报警说没水", ["【冷水机缺水报警】"]],
+    ["料筒加热不够", ["【E01 料筒温度过低】"]],
+    ["模具温度上不去", []],  # 没有对应故障条目，不能推断为漏水
+    ["今天开机要做什么保养", ["【日常保养·每班】"]],
+    ["冷却器什么时候洗", ["【日常保养·每月】"]],
+    ["干燥机烘不干料", ["【A01 干燥机温度不够】"]],
+    ["顶针卡住了", ["【E12 顶针没有退回】"]],
+    ["机械手回零失败", ["【A09 机械手不回原点】"]],
+    ["加热圈烧了", ["【加热圈更换】"]],
+    ["冷水机制冷效果差", ["【冷水机不制冷】"]],
+    ["设备有异响", []]]
+
+def evaluate_outside():
+    hit = 0
+    miss = []
+    for ask, want in outside:
+        found = search(ask, 1)
+        heads = [f[1].splitlines()[0] for f in found]
+        if (not want and not heads) or (heads and heads[0] in want):
+            hit += 1
+        else:
+            miss.append(ask)
+            print(ask, "实际", heads, "期望", want)
+    return hit, miss
+
+print("--- 考卷外 ---")
+hit, miss = evaluate_outside()
+print("命中", str(hit) + "/" + str(len(outside)), "错题：", " ".join(miss))
