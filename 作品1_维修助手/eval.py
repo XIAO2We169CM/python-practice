@@ -1,6 +1,7 @@
 import chromadb, os
 
-SRC = r"E:\workbuddy\AI学习\AI应用开发求职\python练习\作品1_维修助手\手册"
+#SRC = r"E:\workbuddy\AI学习\AI应用开发求职\python练习\作品1_维修助手\手册"
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "手册")
 names = ["设备维修手册2", "设备维修手册3", "设备维修手册4"]
 
 # ① 数据清洗：去掉空行、行首尾空格、全角空格
